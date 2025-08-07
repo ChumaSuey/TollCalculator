@@ -54,7 +54,7 @@ def reset_fields():
 
     # Remove any additional toll fields
     for widget in root.winfo_children():
-        if widget not in [title_label, add_button, calculate_button, reset_button]:
+        if widget not in [title_label, add_button, calculate_button, reset_button, remove_button]:
             widget.destroy()
 
     # Reset the montos and cantidades lists
