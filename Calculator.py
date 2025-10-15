@@ -22,18 +22,43 @@ def validate_numeric_input(P):
 
 # Add new toll fields (function)
 def add_toll_fields():
-    new_label_monto = ttk.Label(root, text="Monto:")
-    new_label_monto.pack()
-    new_entry_monto = ttk.Entry(root, validate="key", validatecommand=(root.register(validate_numeric_input), '%P'))
-    new_entry_monto.pack()
+    frame = ttk.Frame(root)
+    frame.pack(fill='x', padx=5, pady=4)
+    
+    new_label_monto = ttk.Label(frame, text="Monto:", font=default_font)
+    new_label_monto.pack(side='left')
 
-    new_label_cantidad = ttk.Label(root, text="Cantidad de peajes:")
-    new_label_cantidad.pack()
-    new_entry_cantidad = ttk.Entry(root, validate="key", validatecommand=(root.register(validate_numeric_input), '%P'))
-    new_entry_cantidad.pack()
+    new_entry_monto = ttk.Entry(frame, 
+                             validate="key", 
+                             validatecommand=(root.register(validate_numeric_input), '%P'),
+                             font=default_font)
+    new_entry_monto.pack(side='left', padx=5, pady=2)
 
+    new_label_cantidad = ttk.Label(frame, text="Cantidad de peajes:", font=default_font)
+    new_label_cantidad.pack(side='left')
+
+    new_entry_cantidad = ttk.Entry(frame, 
+                             validate="key", 
+                             validatecommand=(root.register(validate_numeric_input), '%P'),
+                             font=default_font)
+    new_entry_cantidad.pack(side='left', padx=5, pady=2)
+
+    # Add to our tracking lists
     montos.append(new_entry_monto)
     cantidades.append(new_entry_cantidad)
+
+    # Set tab order
+    if len(montos) > 1:
+        montos[-2].tk_focusNext = lambda: new_entry_monto
+        cantidades[-2].tk_focusNext = lambda: new_entry_monto
+
+    new_entry_monto.tk_focusNext = lambda: new_entry_cantidad
+    new_entry_cantidad.tk_focusNext = lambda: montos[0] if len(montos) == 1 else montos[1]
+
+    # Set focus to the new monto field
+    new_entry_monto.focus_set()
+
+    return frame
 
 # Calculate the total tolls (function)
 def calculate_total_tolls():
@@ -54,7 +79,7 @@ def reset_fields():
 
     # Remove any additional toll fields
     for widget in root.winfo_children():
-        if widget not in [title_label, add_button, calculate_button, reset_button, remove_button]:
+        if widget not in [title_label, button_frame]:
             widget.destroy()
 
     # Reset the montos and cantidades lists
@@ -84,29 +109,54 @@ svttk.set_theme(dt.theme())
 root.title("Calculadora de peajes")
 root.bind("<Return>", lambda event: calculate_total_tolls())
 
+# Configure fonts
+default_font = ('Segoe UI', 11)  # Increased from default 9 to 11
+root.option_add('*TButton*Font', default_font)
+root.option_add('*TLabel*Font', default_font)
+root.option_add('*TEntry*Font', default_font)
+
+# Configure tab behavior for the root window
+def focus_next_window(event):
+    event.widget.tk_focusNext().focus()
+    return 'break'
+
+def focus_prev_window(event):
+    event.widget.tk_focusPrev().focus()
+    return 'break'
+
+root.bind_all('<Tab>', focus_next_window)
+root.bind_all('<Shift-ISO_Left_Tab>', focus_prev_window)
+root.bind_all('<Shift-Tab>', focus_prev_window)
+
 # Title label
-title_label = ttk.Label(root, text="Calculadora de peajes", font=("Helvetica", 16))
-title_label.pack()
+title_label = ttk.Label(root, text="Calculadora de peajes", font=("Helvetica", 18, "bold"))  # Increased from 16 to 18
+title_label.pack(pady=15)  # Increased padding
+
+# Button frame
+button_frame = ttk.Frame(root)
+button_frame.pack(pady=15)  # Increased padding
 
 # Button to add new toll fields
-add_button = ttk.Button(root, text="Agregar Peaje [Q]", command=add_toll_fields)
-add_button.pack()
+add_button = ttk.Button(button_frame, text="Agregar Peaje [Q]", command=add_toll_fields, padding=5)  # Added padding
+add_button.pack(side='left', padx=5)
 root.bind("<q>", lambda event: add_toll_fields())
 
 # Button to calculate total tolls
-calculate_button = ttk.Button(root, text="Calcular Total [ENTER]", command=calculate_total_tolls)
-calculate_button.pack()
+calculate_button = ttk.Button(button_frame, text="Calcular Total [ENTER]", command=calculate_total_tolls)
+calculate_button.pack(side='left', padx=5)
 
 # Button to reset fields
-reset_button = ttk.Button(root, text="Reset[W]", command=reset_fields)
-reset_button.pack()
+reset_button = ttk.Button(button_frame, text="Reset [W]", command=reset_fields)
+reset_button.pack(side='left', padx=5)
 root.bind("<w>", lambda event: reset_fields())
 
-# Function to remove the latest added toll fields
 # Button to remove the latest toll fields
-remove_button = ttk.Button(root, text="Remove [E]", command=remove_latest_toll_fields)
-remove_button.pack()
+remove_button = ttk.Button(button_frame, text="Remove [E]", command=remove_latest_toll_fields)
+remove_button.pack(side='left', padx=5)
 root.bind("<e>", lambda event: remove_latest_toll_fields())
+
+# Add initial toll field
+add_toll_fields()
 
 if __name__ == "__main__":
     root.mainloop()

@@ -4,9 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="f17153bd-9c37-411f-9a51-f805e47cbbde" name="Changes" comment="Added Sun Valley theme.&#10;&#10;Micro push : added darkdetect">
-      <change beforePath="$PROJECT_DIR$/.idea/Tollcalculator.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/Tollcalculator.iml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
+    <list default="true" id="f17153bd-9c37-411f-9a51-f805e47cbbde" name="Changes" comment="Fix : Remove button disappearing from the GUI when reset button was pressed/used.">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Calculator.py" beforeDir="false" afterPath="$PROJECT_DIR$/Calculator.py" afterDir="false" />
     </list>
@@ -260,7 +258,23 @@
       <option name="project" value="LOCAL" />
       <updated>1737053692086</updated>
     </task>
-    <option name="localTasksCounter" value="11" />
+    <task id="LOCAL-00011" summary="Small fix : Removes the toll and amount fields with an E character press, labels stay but Resets are not necessary when having more tollxamounts.">
+      <option name="closed" value="true" />
+      <created>1751084101212</created>
+      <option name="number" value="00011" />
+      <option name="presentableId" value="LOCAL-00011" />
+      <option name="project" value="LOCAL" />
+      <updated>1751084101212</updated>
+    </task>
+    <task id="LOCAL-00012" summary="Fix : Remove button disappearing from the GUI when reset button was pressed/used.">
+      <option name="closed" value="true" />
+      <created>1754570397785</created>
+      <option name="number" value="00012" />
+      <option name="presentableId" value="LOCAL-00012" />
+      <option name="project" value="LOCAL" />
+      <updated>1754570397785</updated>
+    </task>
+    <option name="localTasksCounter" value="13" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -286,6 +300,8 @@
     <MESSAGE value="Comments improved." />
     <MESSAGE value="Added Sun Valley theme" />
     <MESSAGE value="Added Sun Valley theme.&#10;&#10;Micro push : added darkdetect" />
-    <option name="LAST_COMMIT_MESSAGE" value="Added Sun Valley theme.&#10;&#10;Micro push : added darkdetect" />
+    <MESSAGE value="Small fix : Removes the toll and amount fields with an E character press, labels stay but Resets are not necessary when having more tollxamounts." />
+    <MESSAGE value="Fix : Remove button disappearing from the GUI when reset button was pressed/used." />
+    <option name="LAST_COMMIT_MESSAGE" value="Fix : Remove button disappearing from the GUI when reset button was pressed/used." />
   </component>
 </project>
