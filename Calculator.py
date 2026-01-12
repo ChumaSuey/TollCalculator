@@ -1,164 +1,176 @@
 import tkinter as tk
 from tkinter import messagebox
 from tkinter import ttk
-import sv_ttk as svttk
+import sv_ttk
 import darkdetect as dt
-from pywinstyles import apply_theme_to_titlebar  # Import the function
+from pywinstyles import apply_theme_to_titlebar
 
-# In one of my jobs i do administrative tasks, one of them is counting the tolls of our vehicles
-# Each toll is a different amount, and each vehicle has a different quantity of peajes(travels)
-# This is a multiplicative operation, so we can calculate the total tolls as a sum of all tolls * quantity
+class TollCalculatorApp:
+    def __init__(self, root):
+        self.root = root
+        self.rows = []  # List to store tuples of (monto_entry, cantidad_entry, row_frame)
+        
+        self.setup_window()
+        self.setup_ui()
+        
+        # Add the first row immediately
+        self.add_toll_row()
 
-# Global variables that will work as lists
-# Montos will be the tolls, and cantidades will be quantities of travels for each toll with that price.
-montos = []
-cantidades = []
+    def setup_window(self):
+        self.root.title("Calculadora de Peajes")
+        apply_theme_to_titlebar(self.root)
+        sv_ttk.set_theme(dt.theme())
+        
+        # Configure fonts
+        self.default_font = ('Segoe UI', 11)
+        self.root.option_add('*TButton*Font', self.default_font)
+        self.root.option_add('*TLabel*Font', self.default_font)
+        self.root.option_add('*TEntry*Font', self.default_font)
 
-# Validation function to allow only numeric input
-def validate_numeric_input(P):
-    if P.isdigit() or P == "":
-        return True
-    return False
+        # Global bindings
+        self.root.bind("<q>", lambda event: self.add_toll_row())
+        self.root.bind("<w>", lambda event: self.reset_fields())
+        self.root.bind("<e>", lambda event: self.remove_latest_row())
+        
+        # Tab navigation
+        self.root.bind_all('<Tab>', self.focus_next_window)
+        self.root.bind_all('<Shift-Tab>', self.focus_prev_window)
 
-# Add new toll fields (function)
-def add_toll_fields():
-    frame = ttk.Frame(root)
-    frame.pack(fill='x', padx=5, pady=4)
-    
-    new_label_monto = ttk.Label(frame, text="Monto:", font=default_font)
-    new_label_monto.pack(side='left')
+    def setup_ui(self):
+        # Main container with padding
+        self.main_container = ttk.Frame(self.root, padding="20 20 20 20")
+        self.main_container.pack(fill='both', expand=True)
 
-    new_entry_monto = ttk.Entry(frame, 
-                             validate="key", 
-                             validatecommand=(root.register(validate_numeric_input), '%P'),
-                             font=default_font)
-    new_entry_monto.pack(side='left', padx=5, pady=2)
+        # Title
+        title_label = ttk.Label(self.main_container, text="Calculadora de Peajes", font=("Segoe UI", 18, "bold"))
+        title_label.pack(pady=(0, 20))
 
-    new_label_cantidad = ttk.Label(frame, text="Cantidad de peajes:", font=default_font)
-    new_label_cantidad.pack(side='left')
+        # Scrollable area for rows (simplified implementation using a frame for now)
+        # For a truly robust infinite scroll, a Canvas + Frame approach is needed, 
+        # but for this specific "quicker" request, a simple pack structure works well until it overflows.
+        self.entries_frame = ttk.Frame(self.main_container)
+        self.entries_frame.pack(fill='both', expand=True)
 
-    new_entry_cantidad = ttk.Entry(frame, 
-                             validate="key", 
-                             validatecommand=(root.register(validate_numeric_input), '%P'),
-                             font=default_font)
-    new_entry_cantidad.pack(side='left', padx=5, pady=2)
+        # Totals Section (Live Update)
+        self.total_frame = ttk.Frame(self.main_container, padding="0 20 0 0")
+        self.total_frame.pack(fill='x')
+        
+        self.total_label_var = tk.StringVar(value="Total: $0.00")
+        self.total_label = ttk.Label(self.total_frame, textvariable=self.total_label_var, font=("Segoe UI", 24, "bold"), foreground="#4caf50") # Greenish helper color if theme supports
+        self.total_label.pack()
 
-    # Add to our tracking lists
-    montos.append(new_entry_monto)
-    cantidades.append(new_entry_cantidad)
+        # Controls
+        self.button_frame = ttk.Frame(self.main_container, padding="0 20 0 0")
+        self.button_frame.pack(fill='x')
+        
+        add_btn = ttk.Button(self.button_frame, text="Agregar [Q]", command=self.add_toll_row)
+        add_btn.pack(side='left', padx=5)
+        
+        reset_btn = ttk.Button(self.button_frame, text="Reset [W]", command=self.reset_fields)
+        reset_btn.pack(side='left', padx=5)
+        
+        del_btn = ttk.Button(self.button_frame, text="Borrar Último [E]", command=self.remove_latest_row)
+        del_btn.pack(side='left', padx=5)
 
-    # Set tab order
-    if len(montos) > 1:
-        montos[-2].tk_focusNext = lambda: new_entry_monto
-        cantidades[-2].tk_focusNext = lambda: new_entry_monto
+    def validate_numeric(self, P):
+        if P == "": return True
+        try:
+            float(P)
+            return True
+        except ValueError:
+            return False
 
-    new_entry_monto.tk_focusNext = lambda: new_entry_cantidad
-    new_entry_cantidad.tk_focusNext = lambda: montos[0] if len(montos) == 1 else montos[1]
+    def on_display_change(self, *args):
+        """Called whenever text in any entry changes to update the live total."""
+        self.calculate_live_total()
 
-    # Set focus to the new monto field
-    new_entry_monto.focus_set()
+    def add_toll_row(self, event=None):
+        row_frame = ttk.Frame(self.entries_frame)
+        row_frame.pack(fill='x', pady=5)
+        
+        # Validation wrapper
+        vcmd = (self.root.register(self.validate_numeric), '%P')
 
-    return frame
+        # Monto
+        lbl_monto = ttk.Label(row_frame, text="Monto:")
+        lbl_monto.pack(side='left', padx=(0, 5))
+        
+        ent_monto = ttk.Entry(row_frame, validate="key", validatecommand=vcmd, width=15)
+        ent_monto.pack(side='left', padx=(0, 15))
+        
+        # Cantidad
+        lbl_cant = ttk.Label(row_frame, text="Cantidad:")
+        lbl_cant.pack(side='left', padx=(0, 5))
+        
+        ent_cant = ttk.Entry(row_frame, validate="key", validatecommand=vcmd, width=10)
+        ent_cant.pack(side='left')
+        ent_cant.insert(0, "1")  # Default to 1 for speed
 
-# Calculate the total tolls (function)
-def calculate_total_tolls():
-    # Check if any of the values in montos and cantidades are empty (validation)
-    if any(not entry_monto.get() or not entry_cantidad.get() for entry_monto, entry_cantidad in zip(montos, cantidades)):
-        messagebox.showwarning("Empty values", "Please enter values for all tolls and quantities.")
-        return
-    # Calculate the total tolls
-    total = sum(float(monto.get()) * int(cantidad.get()) for monto, cantidad in zip(montos, cantidades))
-    messagebox.showinfo("Total de peajes", f"El total de peajes es: {total}")
+        # Bindings for this row
+        # Update total on change
+        ent_monto.bind('<KeyRelease>', self.on_display_change)
+        ent_cant.bind('<KeyRelease>', self.on_display_change)
+        
+        # Navigation
+        ent_monto.tk_focusNext = lambda: ent_cant
+        # Only bind Enter on Quantity to add new row, creating a "flow"
+        ent_cant.bind('<Return>', self.add_toll_row)
+        
+        # If this isn't the first row, link the previous row's Quantity to this row's Monto
+        if self.rows:
+            prev_monto, prev_cant, prev_frame = self.rows[-1]
+            prev_cant.tk_focusNext = lambda: ent_monto
 
-# Reset the fields (function)
-def reset_fields():
-    for entry_monto in montos:
-        entry_monto.delete(0, tk.END)
-    for entry_cantidad in cantidades:
-        entry_cantidad.delete(0, tk.END)
+        # Store row
+        self.rows.append((ent_monto, ent_cant, row_frame))
+        
+        # Focus the new monto field
+        ent_monto.focus_set()
 
-    # Remove any additional toll fields
-    for widget in root.winfo_children():
-        if widget not in [title_label, button_frame]:
-            widget.destroy()
+    def remove_latest_row(self):
+        if not self.rows: return
+        
+        monto, cant, frame = self.rows.pop()
+        frame.destroy()
+        self.calculate_live_total()
+        
+        # Focus the previous row if exists
+        if self.rows:
+            self.rows[-1][0].focus_set()
 
-    # Reset the montos and cantidades lists
-    montos.clear()
-    cantidades.clear()
+    def reset_fields(self):
+        for monto, cant, frame in self.rows:
+            frame.destroy()
+        self.rows.clear()
+        self.add_toll_row()
+        self.calculate_live_total()
 
-    # Add a new toll field (with default values)
-    add_toll_fields()
+    def calculate_live_total(self):
+        total = 0.0
+        for ent_monto, ent_cant, _ in self.rows:
+            m_str = ent_monto.get()
+            c_str = ent_cant.get()
+            
+            if m_str and c_str:
+                try:
+                    m = float(m_str)
+                    c = float(c_str)
+                    total += m * c
+                except ValueError:
+                    continue # Ignore invalid intermediate parsing
+        
+        self.total_label_var.set(f"Total: ${total:,.2f}")
 
-# Function to remove the latest added toll fields
-def remove_latest_toll_fields():
-    if montos and cantidades:  # Check if there are toll fields to remove
-        # Remove the last toll field widgets
-        latest_monto = montos.pop()
-        latest_cantidad = cantidades.pop()
-        latest_monto.destroy()
-        latest_cantidad.destroy()
-    else:
-        messagebox.showinfo("No tolls to remove", "There are no toll fields to remove.")
+    # Standard Tab handling
+    def focus_next_window(self, event):
+        event.widget.tk_focusNext().focus()
+        return 'break'
 
-# All buttons have a root bind so that they work with the keyboard
-# Also within the Text labels, between [ ] is the keyboard shortcut indicated
-# Create the main window
-root = tk.Tk()
-apply_theme_to_titlebar(root)
-svttk.set_theme(dt.theme())
-root.title("Calculadora de peajes")
-root.bind("<Return>", lambda event: calculate_total_tolls())
-
-# Configure fonts
-default_font = ('Segoe UI', 11)  # Increased from default 9 to 11
-root.option_add('*TButton*Font', default_font)
-root.option_add('*TLabel*Font', default_font)
-root.option_add('*TEntry*Font', default_font)
-
-# Configure tab behavior for the root window
-def focus_next_window(event):
-    event.widget.tk_focusNext().focus()
-    return 'break'
-
-def focus_prev_window(event):
-    event.widget.tk_focusPrev().focus()
-    return 'break'
-
-root.bind_all('<Tab>', focus_next_window)
-root.bind_all('<Shift-ISO_Left_Tab>', focus_prev_window)
-root.bind_all('<Shift-Tab>', focus_prev_window)
-
-# Title label
-title_label = ttk.Label(root, text="Calculadora de peajes", font=("Helvetica", 18, "bold"))  # Increased from 16 to 18
-title_label.pack(pady=15)  # Increased padding
-
-# Button frame
-button_frame = ttk.Frame(root)
-button_frame.pack(pady=15)  # Increased padding
-
-# Button to add new toll fields
-add_button = ttk.Button(button_frame, text="Agregar Peaje [Q]", command=add_toll_fields, padding=5)  # Added padding
-add_button.pack(side='left', padx=5)
-root.bind("<q>", lambda event: add_toll_fields())
-
-# Button to calculate total tolls
-calculate_button = ttk.Button(button_frame, text="Calcular Total [ENTER]", command=calculate_total_tolls)
-calculate_button.pack(side='left', padx=5)
-
-# Button to reset fields
-reset_button = ttk.Button(button_frame, text="Reset [W]", command=reset_fields)
-reset_button.pack(side='left', padx=5)
-root.bind("<w>", lambda event: reset_fields())
-
-# Button to remove the latest toll fields
-remove_button = ttk.Button(button_frame, text="Remove [E]", command=remove_latest_toll_fields)
-remove_button.pack(side='left', padx=5)
-root.bind("<e>", lambda event: remove_latest_toll_fields())
-
-# Add initial toll field
-add_toll_fields()
+    def focus_prev_window(self, event):
+        event.widget.tk_focusPrev().focus()
+        return 'break'
 
 if __name__ == "__main__":
+    root = tk.Tk()
+    app = TollCalculatorApp(root)
     root.mainloop()
-
-# Note: The reset button makes the toll/monto to be a cleaned single entry.
